@@ -1,0 +1,51 @@
+[project]
+name = "inkwell-api"
+version = "0.1.0"
+description = "FastAPI backend for Inkwell"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.5",
+    "pydantic-settings>=2.16.4",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+  "E", "W", # pycodestyle
+  "F",      # pyflakes
+  "I",      # import order
+  "B",      # bugbear: likely bugs
+  "UP",     # modern syntax
+  "SIM",    # simplifications
+  "ASYNC",  # blocking calls inside async code
+  "S",      # security
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # pytest is built on assert
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
