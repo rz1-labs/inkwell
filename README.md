@@ -12,7 +12,7 @@ I wanted one project that covers the parts of a full stack app that tutorials us
 
 | Feature | Status |
 | --- | --- |
-| Project skeleton, Docker Compose and CI | In progress |
+| Project skeleton, Docker Compose and CI | Done |
 | Posts API with drafts, publishing, tags and co-authors | Planned |
 | Email and password sign-in with rotating refresh tokens | Planned |
 | GitHub sign-in with safe account linking | Planned |
@@ -47,14 +47,14 @@ flowchart LR
 
 The browser only talks to the Next.js origin, which forwards `/api/*` to FastAPI. That keeps the auth cookies first-party and avoids CORS. Permissions are checked in the API. The web app hides what a user can't do, but never relies on that for protection.
 
-The diagram shows the planned design. The full specification is in [`docs/SPEC.md`](docs/SPEC.md), and design decisions are recorded in [`docs/decisions`](docs/decisions).
+The diagram shows the planned design. Design decisions are recorded in [`docs/decisions`](docs/decisions).
 
 ## Run it locally
 
 You need Docker.
 
 ```bash
-git clone https://github.com/mdrizwanfk/inkwell.git
+git clone https://github.com/rz1-labs/inkwell.git
 cd inkwell
 cp .env.example .env
 docker compose up
@@ -64,13 +64,41 @@ Then open:
 
 - Web app: http://localhost:3000
 - API docs: http://localhost:8000/docs
+- API health check, through the web app: http://localhost:3000/api/v1/healthz
+
+Changes to the code reload on their own. After changing a dependency, run `docker compose up --build -V`.
+
+## Run the checks
+
+You need [uv](https://docs.astral.sh/uv/), Node.js 24.15 or later and pnpm.
+
+```bash
+cd apps/api
+uv sync
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+```bash
+cd apps/web
+pnpm install
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+API_INTERNAL_URL=http://localhost:8000/api/v1 pnpm build
+```
+
+To check formatting and scan for secrets before each commit, run `uvx pre-commit install` once.
 
 ## Repository layout
 
 ```
 apps/web    Next.js frontend
 apps/api    FastAPI backend
-docs        Specification, architecture and decision records
+docs        Decision records and learning notes
 ```
 
 ## License
