@@ -1,0 +1,16 @@
+# Private to the maintainer
+docs/SPEC.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+.DS_Store

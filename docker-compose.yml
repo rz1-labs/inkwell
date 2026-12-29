@@ -1,0 +1,68 @@
+# Local development stack. Ports are published on 127.0.0.1 only, so nothing on your network
+# can reach them. Postgres and Redis aren't published: use `docker compose exec`.
+name: inkwell
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      # Local only. Must match DATABASE_URL in .env.
+      POSTGRES_USER: inkwell
+      POSTGRES_PASSWORD: inkwell
+      POSTGRES_DB: inkwell
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP. The image's first-run setup server listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "inkwell"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build: ./apps/api
+    # Each app gets only the variables it needs, so the web app never sees DATABASE_URL.
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?copy .env.example to .env}
+      REDIS_URL: ${REDIS_URL:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./apps/api/app:/code/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/api/v1/healthz", timeout=2)
+      interval: 5s
+      retries: 12
+
+  web:
+    build: ./apps/web
+    environment:
+      API_INTERNAL_URL: ${API_INTERNAL_URL:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./apps/web:/app
+      # Keep the container's Linux packages and build output apart from the ones on your machine.
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
